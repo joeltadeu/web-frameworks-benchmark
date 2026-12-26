@@ -114,8 +114,7 @@
                         <configuration>
                             <buildArgs>
                                 <buildArg>--gc=G1</buildArg>
-                                <buildArg>-O3</buildArg>
-                                <buildArg>-J-Xmx8g</buildArg>
+                                <buildArg>-J-Xmx14g</buildArg>
                                 <buildArg>-march=x86-64-v3</buildArg>
                             </buildArgs>
                         </configuration>

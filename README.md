@@ -31,6 +31,9 @@ computer, with the same limits and the same tests, to compare speed, memory, sta
 | [ms-book-dotnet-entity-framework](ms-book-dotnet-entity-framework) | C# | ASP.NET Core 10 | Entity Framework Core 9, Pomelo | .NET 10 |
 | [ms-book-node-fastify](ms-book-node-fastify) | JavaScript | Fastify 5.12 | mysql2 | Node.js 26, 4 processes |
 | [ms-book-python-fastapi](ms-book-python-fastapi) | Python | FastAPI 0.168 | asyncmy | Python 3.14, 4 processes |
+| [ms-book-clojure-ring](ms-book-clojure-ring) | Clojure | Ring 1.15.6, Reitit 0.11 | next.jdbc | Java 25 |
+| [ms-book-elixir-phoenix](ms-book-elixir-phoenix) | Elixir | Phoenix 1.8.19 | Ecto 3.15 | Erlang/OTP 29 |
+| [ms-book-gleam-wisp](ms-book-gleam-wisp) | Gleam | Wisp 2.2.2, Mist 6 | shork 1.5 | Erlang/OTP 29 |
 
 Every service has the same API:
 
@@ -50,17 +53,20 @@ Every service has the same API:
 | [Go mux](ms-book-go-mux-gorm) | 62.2 | 27,945 req/s | 77 ms | 12,801 req/s | 41.8 MB | 151 ms | 16.9 MB |
 | [Rust Actix](ms-book-rust-actix-diesel) | 53.7 | 33,192 req/s | 32 ms | 24,208 req/s | 104 MB | 147 ms | 91.3 MB |
 | [Rust Rocket](ms-book-rust-rocket-diesel) | 43.2 | 23,609 req/s | 47 ms | 16,530 req/s | 113 MB | 163 ms | 93.1 MB |
-| [Quarkus native](ms-book-quarkus-native) | 37.8 | 27,097 req/s | 33 ms | 13,717 req/s | 217 MB | 148 ms | 161 MB |
-| [Micronaut native](ms-book-micronaut-native) | 32 | 23,192 req/s | 51 ms | 14,715 req/s | 204 MB | 174 ms | 234 MB |
+| [Quarkus native](ms-book-quarkus-native) | 41.6 | 30,245 req/s | 31 ms | 16,058 req/s | 273 MB | 166 ms | 88.5 MB |
+| [Micronaut native](ms-book-micronaut-native) | 38.6 | 26,614 req/s | 44 ms | 17,280 req/s | 212 MB | 167 ms | 120 MB |
 | [Node Fastify](ms-book-node-fastify) | 31.1 | 28,809 req/s | 22 ms | 21,295 req/s | 352 MB | 389 ms | 300 MB |
 | [.NET EF Core](ms-book-dotnet-entity-framework) | 29.5 | 28,457 req/s | 27 ms | 18,842 req/s | 190 MB | 851 ms | 250 MB |
 | [Plain Java](ms-book-java-without-framework) | 27.6 | 28,234 req/s | 44 ms | 20,477 req/s | 370 MB | 447 ms | 238 MB |
+| [Elixir Phoenix](ms-book-elixir-phoenix) | 27.6 | 20,454 req/s | 30 ms | 12,650 req/s | 207 MB | 756 ms | 168 MB |
 | [Quarkus JDBC](ms-book-quarkus-rest-jdbc) | 25.6 | 31,966 req/s | 30 ms | 21,682 req/s | 389 MB | 1,082 ms | 263 MB |
 | [Quarkus reactive](ms-book-quarkus-reactive) | 23.8 | 26,391 req/s | 30 ms | 21,622 req/s | 446 MB | 1,201 ms | 258 MB |
+| [Spring Boot native](ms-book-springboot-native) | 22 | 18,651 req/s | 102 ms | 12,174 req/s | 856 MB | 222 ms | 138 MB |
 | [Python FastAPI](ms-book-python-fastapi) | 21.4 | 17,575 req/s | 56 ms | 11,624 req/s | 245 MB | 819 ms | 253 MB |
+| [Clojure Ring](ms-book-clojure-ring) | 21.2 | 27,980 req/s | 36 ms | 17,631 req/s | 727 MB | 1,103 ms | 252 MB |
 | [Quarkus Hibernate](ms-book-quarkus-rest-hibernate) | 20.7 | 30,618 req/s | 31 ms | 18,790 req/s | 588 MB | 1,893 ms | 287 MB |
 | [Micronaut JDBC](ms-book-micronaut-rest-jdbc) | 20.6 | 27,606 req/s | 44 ms | 18,573 req/s | 620 MB | 1,253 ms | 259 MB |
-| [Spring Boot native](ms-book-springboot-native) | 19.7 | 16,150 req/s | 116 ms | 10,920 req/s | 606 MB | 216 ms | 262 MB |
+| [Gleam Wisp](ms-book-gleam-wisp) | 19.1 | 10,632 req/s | 61 ms | 5,605 req/s | 177 MB | 464 ms | 326 MB |
 | [Micronaut reactive](ms-book-micronaut-reactive) | 19.1 | 19,714 req/s | 36 ms | 14,284 req/s | 663 MB | 1,276 ms | 256 MB |
 | [Spring WebFlux](ms-book-springboot-reactive) | 15.5 | 17,415 req/s | 39 ms | 9,604 req/s | 775 MB | 1,934 ms | 278 MB |
 | [Helidon SE](ms-book-helidon-rest-jdbc) | 14.4 | 21,429 req/s | 248 ms | 11,123 req/s | 440 MB | 864 ms | 371 MB |
@@ -76,13 +82,31 @@ These points describe the run of 26 December 2026 on an AMD Ryzen 9 9900X.
 - **Lowest memory: Rust Axum**, with 23 MB at its peak. **Rust Actix** is the fastest for pages of 50 books.
 - **Java is close in speed.** For one book by id, Quarkus JDBC reaches about 90% of the speed of Go Fiber. Java loses points for memory,
   startup time and image size.
-- **GraalVM native trades speed for a quick start.** Native services start in about 0.2 seconds instead of 1 to 2, and use less memory.
-  They are slower than the same framework on the JVM, and take 86 to 124 seconds to build instead of about 5.
+- **GraalVM native starts fast and is now close to the JVM in speed.** Native services start in about 0.2 seconds instead of 1 to 2,
+  use less memory and have smaller images. For one book by id, Quarkus and Micronaut native are about 5% behind their JVM versions, and
+  Spring Boot native is 15% slower. For pages of 50 books the gap is 7% to 30%. They take 55 to 87 seconds to build instead of 4 to 7.
+- **Clojure Ring is as fast as plain Java for one book by id**, with 27,980 requests per second. It uses about twice the memory.
+- **Elixir Phoenix is steady and light.** It is slower than most Java services, at 20,454 requests per second, but it needs only 207 MB, and
+  its slowest 1% of requests take 30 ms with 500 users.
+- **Gleam Wisp is the slowest here**, at 10,632 requests per second, about half of Elixir on the same Erlang runtime.
+  Its memory use is low, at 177 MB.
 - **The database access matters as much as the framework.** Extra commands per request made some services here two times slower
   until they were fixed, and the MySQL provider from Oracle for .NET stalled under load.
 - **Do not load a million rows at once.** Micronaut JDBC builds the full list in memory and passed the 2 GB limit once.
   It now has a smaller Java heap, which leaves more room for the network buffers.
-- **Not explained yet:** Quarkus native is slower with 100 users than with 500. It happened in both runs.
+- **Not explained yet:** Quarkus native is much slower with 100 users (14,359 requests per second) than with 500 (30,245).
+  It happened in all three full runs, but not in a short test. With 100 users it used only 2.6 of its 4 CPU threads.
+
+### Why Spring Boot native is slower than Quarkus and Micronaut native
+
+Nothing is missing: all three use the same MySQL driver, connection settings, garbage collector and compiler options.
+Changing the memory limit from 2 GB to 6 GB, or turning off virtual threads or metrics, made almost no difference. Two things add up:
+
+- **Spring does more work per request.** A profiler showed about 50% of the processor time in the service's own code, against about 37% in
+  Quarkus native. It is spread over many small steps in Tomcat and Spring MVC. Quarkus does much of that work at build time.
+- **A native program does not optimise itself while running.** The JVM does. GraalVM can use a recording of real traffic instead (PGO).
+  All three native services now use it. In the full test it made Spring Boot native 15% faster for one book by id and 11% faster for pages.
+  Quarkus and Micronaut native gained about as much or more, so Spring Boot is still behind them.
 
 After a run, `benchmark/results/report.html` has every number, interactive charts and a sortable table.
 The raw data is in `benchmark/results/results.json`.
@@ -170,10 +194,11 @@ Things to keep in mind:
 - The Java framework services also collect Prometheus metrics, which costs them a little speed.
 - For the full read, some services stream rows and others build the whole list first. The report shows which.
 - Java services use Java 25 LTS. Helidon 27 requires Java 27. The native builds use Oracle GraalVM 25.
+- The native services are built with a profile recorded from this benchmark's own traffic, which favours them a little.
 
 ## Run it yourself
 
-You need Docker with at least 16 GB of memory and 24 CPU threads, and Python 3.11 or newer.
+You need Docker with at least 24 GB of memory (the native builds use up to 14 GB) and 24 CPU threads, and Python 3.11 or newer.
 With fewer CPU threads, change `SERVICE_CPUS`, `MYSQL_CPUS` and `CLIENT_CPUS` in [benchmark/run.py](benchmark/run.py).
 
 ```bash
@@ -189,6 +214,7 @@ python benchmark/run.py --only quarkus,axum    # only some services; other resul
 python benchmark/run.py --check                # only check that the answers are correct
 python benchmark/run.py --no-build             # use the images that already exist
 python benchmark/run.py --seconds 60           # longer load tests
+python benchmark/run.py --profile              # record the traffic the native builds are optimised for, after changing their code
 ```
 
 ### Run one service

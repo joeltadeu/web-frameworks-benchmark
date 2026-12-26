@@ -1,0 +1,10 @@
+{:paths ["src"]
+ :deps {org.clojure/clojure {:mvn/version "1.12.8"}
+        ring/ring-jetty-adapter {:mvn/version "1.15.6"}
+        metosin/reitit-ring {:mvn/version "0.11.0"}
+        metosin/jsonista {:mvn/version "1.1.1"}
+        com.github.seancorfield/next.jdbc {:mvn/version "1.4.72"}
+        com.zaxxer/HikariCP {:mvn/version "7.1.0"}
+        com.mysql/mysql-connector-j {:mvn/version "26.10.0"}}
+ :aliases {:build {:deps {io.github.clojure/tools.build {:mvn/version "0.10.14"}}
+                   :ns-default build}}}

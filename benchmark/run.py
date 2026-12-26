@@ -4,11 +4,13 @@
     python benchmark/run.py --only go,axum       only the services whose name contains one of these
     python benchmark/run.py --check              only verify that every service answers correctly
     python benchmark/run.py --build-times        only time the builds, and add them to the existing results
+    python benchmark/run.py --profile            record the traffic that the GraalVM native builds are optimised for
 
 Needs Docker and Python 3.11+. Everything runs in containers named bench-*.
 """
 import argparse
 import datetime
+import gzip
 import json
 import pathlib
 import re
@@ -35,6 +37,7 @@ SERVICE_CPUS, MYSQL_CPUS, CLIENT_CPUS = "0-3", "4-11", "12-23"
 SERVICE_MEMORY = "2g"
 
 PHASES = [("byId100", "byId", 100), ("byId500", "byId", 500), ("page100", "page", 100)]
+COMMENTS = {".py": "#", ".ex": "#", ".clj": ";"}
 FIELDS = ["id", "title", "isbn", "languageId", "numPages", "publicationDate", "publisherId"]
 
 
@@ -227,10 +230,10 @@ def build_seconds(name):
         with tempfile.TemporaryDirectory() as folder:
             context = pathlib.Path(folder) / name
             shutil.copytree(ROOT / name, context, ignore=shutil.ignore_patterns("target", "bin", "obj", "old", "monitoring", ".mvn"))
-            source = next(p for p in sorted(context.rglob("*")) if p.name != "build.rs"
-                          and p.suffix in (".java", ".go", ".rs", ".cs", ".js", ".py"))
+            source = next(p for p in sorted(context.rglob("*")) if p.name not in ("build.rs", "build.clj")
+                          and p.suffix in (".java", ".go", ".rs", ".cs", ".js", ".py", ".ex", ".gleam", ".clj"))
             with source.open("a", encoding="utf-8") as file:
-                file.write(f"\n{'#' if source.suffix == '.py' else '//'} build {time.time_ns()}\n")
+                file.write(f"\n{COMMENTS.get(source.suffix, '//')} build {time.time_ns()}\n")
             start = time.time()
             docker("build", "-q", "--output", "type=cacheonly", context)
             seconds.append(time.time() - start)
@@ -243,6 +246,20 @@ def add_build_time(name):
     next(s for s in data["services"] if s["name"] == name)["buildSeconds"] = seconds
     RESULTS.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     print(f"  build {seconds} s", flush=True)
+
+
+def record_profile(name):
+    """Runs an instrumented build under the benchmark's load and saves what it recorded, for GraalVM's --pgo."""
+    measured_start(f"{name}-profile")
+    gatling("byId", 100, 12)
+    gatling("page", 100, 12)
+    full_read()
+    docker("stop", "-t", 60, SERVICE)  # the profile is written on exit
+    with tempfile.TemporaryDirectory() as folder:
+        docker("cp", f"{SERVICE}:/default.iprof", folder)
+        profile = (pathlib.Path(folder) / "default.iprof").read_bytes()
+    (ROOT / name / "default.iprof.gz").write_bytes(gzip.compress(profile, mtime=0))
+    print(f"  recorded {len(profile) / 1e6:.0f} MB", flush=True)
 
 
 def measure(service, seconds):
@@ -294,6 +311,7 @@ def main():
     parser.add_argument("--only", help="comma separated parts of service names")
     parser.add_argument("--check", action="store_true", help="only verify the answers")
     parser.add_argument("--build-times", action="store_true", help="only time the builds of measured services")
+    parser.add_argument("--profile", action="store_true", help="only record the profiles of the native services")
     parser.add_argument("--no-build", action="store_true", help="use the images that already exist")
     parser.add_argument("--seconds", type=int, default=30, help="duration of each load test (default 30)")
     args = parser.parse_args()
@@ -301,6 +319,8 @@ def main():
     services = json.loads((ROOT / "benchmark" / "services.json").read_text(encoding="utf-8"))
     if args.only:
         services = [s for s in services if any(part in s["name"] for part in args.only.split(","))]
+    if args.profile:
+        services = [s for s in services if "native" in s["runtime"]]
     failures = []
 
     def attempt(service, action):
@@ -319,7 +339,10 @@ def main():
     if not args.no_build:
         for service in list(services):
             print(f"Building {service['name']}", flush=True)
-            attempt(service, lambda: docker("build", "-q", "-t", f"bench/{service['name']}", ROOT / service["name"]))
+            image = ["-t", f"bench/{service['name']}"]
+            if args.profile:
+                image = ["-t", f"bench/{service['name']}-profile", "--build-arg", "OPTIMIZE=--pgo-instrument"]
+            attempt(service, lambda: docker("build", "-q", *image, ROOT / service["name"]))
         services = [s for s in services if s["name"] not in failures]
 
     try:
@@ -329,7 +352,9 @@ def main():
             print(f"[{stamp}] {number}/{len(services)} {service['name']}", flush=True)
 
             def run():
-                if args.check:
+                if args.profile:
+                    record_profile(service["name"])
+                elif args.check:
                     print(f"  startup {measured_start(service['name']):.0f} ms", flush=True)
                     check_contract()
                     print(f"  full read {full_read()}", flush=True)

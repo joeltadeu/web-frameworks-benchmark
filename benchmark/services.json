@@ -19,5 +19,8 @@
   {"name": "ms-book-go-fiber", "label": "Go Fiber", "language": "Go", "framework": "Fiber 3.8.0", "persistence": "database/sql", "runtime": "Go 1.27", "fullRead": "streamed"},
   {"name": "ms-book-dotnet-entity-framework", "label": ".NET EF Core", "language": "C#", "framework": "ASP.NET Core 10", "persistence": "Entity Framework Core 9, Pomelo", "runtime": ".NET 10", "fullRead": "streamed"},
   {"name": "ms-book-node-fastify", "label": "Node Fastify", "language": "JavaScript", "framework": "Fastify 5.12", "persistence": "mysql2", "runtime": "Node.js 26, 4 processes", "fullRead": "streamed"},
-  {"name": "ms-book-python-fastapi", "label": "Python FastAPI", "language": "Python", "framework": "FastAPI 0.168", "persistence": "asyncmy", "runtime": "Python 3.14, 4 processes", "fullRead": "streamed"}
+  {"name": "ms-book-python-fastapi", "label": "Python FastAPI", "language": "Python", "framework": "FastAPI 0.168", "persistence": "asyncmy", "runtime": "Python 3.14, 4 processes", "fullRead": "streamed"},
+  {"name": "ms-book-clojure-ring", "label": "Clojure Ring", "language": "Clojure", "framework": "Ring 1.15.6, Reitit 0.11", "persistence": "next.jdbc", "runtime": "Java 25", "fullRead": "streamed"},
+  {"name": "ms-book-elixir-phoenix", "label": "Elixir Phoenix", "language": "Elixir", "framework": "Phoenix 1.8.19", "persistence": "Ecto 3.15", "runtime": "Erlang/OTP 29", "fullRead": "streamed"},
+  {"name": "ms-book-gleam-wisp", "label": "Gleam Wisp", "language": "Gleam", "framework": "Wisp 2.2.2, Mist 6", "persistence": "shork 1.5", "runtime": "Erlang/OTP 29", "fullRead": "buffered"}
 ]
