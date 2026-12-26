@@ -1,26 +1,27 @@
 # Book API :: Spring Boot and Jdbc
 
-## Overview
+## 📋  Overview
 
 Microservice responsible to manager books providing endpoints to get a list of books and retrieve a book by Id. 
 
-## Entity Relationship Diagram (DER)
-![Alt text](../books-assets/der/books-schema.png?raw=true "Books DER")
+---
+
+## ️🗄️ Entity Relationship Diagram (ERD)
+![Alt text](../books-assets/der/books-schema.png?raw=true "Books ERD")
 
 > :information_source: Project to create the book database [book-database](../book-database)
 
-## API ###
+---
 
-### Get Book by Id
-| Endpoint           | Method | Description                              |
-|--------------------|:------:|------------------------------------------|
-| /v1/books/{id}     |  GET   | Return detail of specified book          |
+## 📚 API Endpoints
 
-### Example
-> GET /v1/books/1 
+### Retrieve Book by ID
+- **Endpoint:** `GET /v1/books/{id}`
+- **Description:** Fetches details of a specific book by its ID.
+    - **Response:** `200 OK` with a JSON object of the book.
 
-#### Response
-````json lines
+Response Example:
+```json
 {
   "id": 1,
   "title": "The World's First Love: Mary  Mother of God",
@@ -30,17 +31,14 @@ Microservice responsible to manager books providing endpoints to get a list of b
   "publicationDate": "1996-09-01",
   "publisherId": 1010
 }
-````
+```
 
-### Get list Books 
-| Endpoint          | Method | Description          |
-|-------------------|:------:|----------------------|
-| /v1/books         |  GET   | Return list of books |
+### Retrieve All books
+- **Endpoint:** `GET /v1/books`
+- **Description:**  Return list of books.
+    - **Response:** `200 OK` with a list of books.
 
-### Example
-> GET /v1/books
-
-#### Response
+Response Example:
 ````json lines
 [
   {
@@ -73,56 +71,133 @@ Microservice responsible to manager books providing endpoints to get a list of b
 ]
 ````
 
-## Postman collection
+## 📘 Documentation & Testing
 
-![Alt text](../books-assets/postman/postman-collection-folder.png?raw=true "Postman collection folder")
+### Postman Collection
 
-## Build & Run
+A **Postman collection** is provided to test all APIs.
+- Location: [/books-assets/postman/books.postman_collection.json](/books-assets/postman/books.postman_collection.json)
 
-### Local
+---
+
+## 🔨 Build Project & Running Locally
+
+To build the entire project using Maven:
 
 ```bash
 mvn clean install
 ```
-Execute o comando abaixo para rodar a aplicação.
+
+### Running Locally
+To run a microservice locally using the command:
+
+```bashbash
+mvn spring-boot:run
+```
+
+### Running as a Container
+
+Microservice includes a **Dockerfile** to build a lightweight, secure container image using [Distroless](https://github.com/GoogleContainerTools/distroless).
+
+```dockerfile
+FROM maven:3.9.12-eclipse-temurin-25-alpine AS builder
+
+WORKDIR /tmp
+
+# Copy dependency descriptor first to leverage Docker layer caching
+COPY pom.xml ./
+
+# Copy source code
+COPY src ./src/
+
+# Build with optimizations
+RUN mvn clean package -DskipTests -B
+
+FROM gcr.io/distroless/java25-debian13 AS runtime
+
+COPY --from=builder /tmp/target/*.jar /app/app.jar
+
+ARG PROFILE
+
+# Ports exposing
+EXPOSE 8080
+
+ENTRYPOINT ["java","-jar","/app/app.jar"]
+
+```
+
+Execute the command below to build the docker image
+
 ```bash
-java -jar ms-book-springboot-rest-jdbc.jar
+docker build -f Dockerfile -t ms-book-springboot-native:1.0.0 .
 ```
 
-### Docker
+Execute the command below to run the container individually (requires database setup):
 
-to build
-```
-docker build -f Dockerfile -t ms-book-springboot-rest-jdbc:1.0.0 .
+```bash
+docker run -p 8080:8080 -i -t ms-book-springboot-native:1.0.0
 ```
 
-to run as a container
-```
-docker run -d -p 8080:8080  -i -t ms-book-springboot-rest-jdbc:1.0.0
-```
 ### Docker Compose
 
-build and run containers
-```
+Build and run containers
+
+```bash
 docker-compose up --build
 ```
 
-stop containers
+Stop containers
 ```
-docker-compose stop
+docker compose down --rmi all --volumes --remove-orphans
 ```
+---
 
-In docker-compose.yml file:
+## 📊 Monitoring
 
-- Books Service : **__8080__** port is mapped to **__8080__** port of host
-- MySQL : **__3306__** port is mapped to **__3306__** port of host
-- Prometheus : **__9090__** port is mapped to **__9090__** port of host
-- Grafana : **__3000__** port is mapped to **__3000__** port of host
+Monitoring ensures the health and performance of the microservices.
 
+### Prometheus
 
-### Port
+**Prometheus** is an open-source systems monitoring and alerting toolkit. It scrapes and stores metrics as time series data.
 
-8080
+Each microservice exposes metrics using the following configuration:
+
+```yaml
+management:
+  endpoint:
+    metrics:
+      access: read_only
+    prometheus:
+      access: read_only
+  endpoints:
+    web:
+      exposure:
+        include: metrics,info,health,prometheus
+  metrics:
+    distribution:
+      percentiles-histogram.http.server.requests: false
+      percentiles.http.server.requests: 0.5, 0.9, 0.95, 0.99, 0.999
+      sla.http.server.requests: 500ms, 2000ms
+
+```
+Access Prometheus at http://localhost:9090
+
+![Alt text](../books-assets/prometheus/graph.png "Prometheus Query Example")
+
+---
+
+### Grafana
+
+**Grafana** is an open-source analytics and interactive visualization platform. It connects to Prometheus to create rich dashboards for monitoring system metrics.
+
+- Access: http://localhost:3000
+- Username: `admin`
+- Password: `admin`
+
+![Alt text](__assets/images/grafana-dashboard.png?raw=true "Grafana Dashboard Example")
+
+---
+
 
 ## Grafana
 
@@ -146,16 +221,23 @@ In docker-compose.yml file:
 
 ![Alt text](../books-assets/prometheus/table.png "Prometheus Table")
 
-![Alt text](../books-assets/prometheus/graph.png "Prometheus Table")
 
 
-## VERSIONS
 
-### 1.0.0
+## 🛠️ Stack
 
-- Spring-Boot 3.0.7
-- Spring Data Jdbc
-- Java 17
-- Prometheus
+- Java 25
+- GraalVM
+- Spring Boot 4.2.1
+- Spring Data JPA
+- MySQL 8.4
 - Grafana
-- MySQL 8
+- Prometheus
+
+---
+
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](https://mit-license.org/) file for details.
+
+---

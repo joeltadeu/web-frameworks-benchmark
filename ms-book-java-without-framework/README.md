@@ -154,7 +154,7 @@ In docker-compose.yml file:
 ### 1.0.0
 
 - No framework
-- Java 21
+- Java 25
 - Prometheus
 - Grafana
-- MySQL 8
+- MySQL 8.4

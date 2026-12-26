@@ -6,7 +6,7 @@
     <parent>
         <groupId>io.helidon.applications</groupId>
         <artifactId>helidon-se</artifactId>
-        <version>4.3.3</version>
+        <version>27.0.3</version>
         <relativePath/>
     </parent>
     <groupId>com.performance</groupId>
@@ -14,7 +14,7 @@
     <version>0.0.1-SNAPSHOT</version>
 
     <properties>
-        <mainClass>com.performance.book.Main</mainClass>
+        <mainClass>com.performance.book.BookHelidonRestJdbcApplication</mainClass>
     </properties>
 
     <dependencies>
@@ -38,10 +38,6 @@
             <groupId>io.helidon.logging</groupId>
             <artifactId>helidon-logging-jul</artifactId>
             <scope>runtime</scope>
-        </dependency>
-        <dependency>
-            <groupId>io.helidon.integrations.db</groupId>
-            <artifactId>helidon-integrations-db-mysql</artifactId>
         </dependency>
         <dependency>
             <groupId>com.mysql</groupId>
@@ -129,6 +125,16 @@
 
     <build>
         <plugins>
+            <plugin>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <mainClass>com.performance.book.BookHelidonRestJdbcApplication</mainClass>
+                        </manifest>
+                    </archive>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-dependency-plugin</artifactId>

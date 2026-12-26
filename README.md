@@ -1,120 +1,231 @@
-# Comparing Web Frameworks and Testing Performance
+# Web frameworks benchmark
 
-## Overview
+## Why this project exists
 
-The objective of this project was to compare the best known frameworks for java language such as Spring Boot, Micronaut and Quarkus, C# with .Net/API Core, Rust with Actix and Rocket
-creating an api for querying books using different forms of persistence such as JDBC, Hibernate and Reactive, Entity Framework, Diesel.
+I wanted to study different web frameworks and compare them fairly. The same small service is written once per technology:
+it reads books from a MySQL table with 1,000,000 rows, returns one by id, and lists them. Then every version runs on the same
+computer, with the same limits and the same tests, to compare speed, memory, startup time and size.
 
-It was also possible to carry out an extensive performance test using the Gatling tool simulating the simultaneous access of 100 to 500 users for 10 minutes.
+## Services
 
-Below is the list of created microservices:
+| Project | Language | Framework | Database access | Runtime |
+|---|---|---|---|---|
+| [ms-book-springboot-rest-jdbc](ms-book-springboot-rest-jdbc) | Java | Spring Boot 4.2.1 | JdbcTemplate | Java 25, virtual threads |
+| [ms-book-springboot-rest-hibernate](ms-book-springboot-rest-hibernate) | Java | Spring Boot 4.2.1 | Spring Data JPA | Java 25, virtual threads |
+| [ms-book-springboot-reactive](ms-book-springboot-reactive) | Java | Spring Boot 4.2.1 | R2DBC | Java 25, reactive |
+| [ms-book-springboot-native](ms-book-springboot-native) | Java | Spring Boot 4.2.1 | JdbcTemplate | GraalVM 25 native |
+| [ms-book-quarkus-rest-jdbc](ms-book-quarkus-rest-jdbc) | Java | Quarkus 4.0.2 | JDBC | Java 25, virtual threads |
+| [ms-book-quarkus-rest-hibernate](ms-book-quarkus-rest-hibernate) | Java | Quarkus 4.0.2 | Hibernate Panache | Java 25, virtual threads |
+| [ms-book-quarkus-reactive](ms-book-quarkus-reactive) | Java | Quarkus 4.0.2 | Vert.x MySQL client | Java 25, reactive |
+| [ms-book-quarkus-native](ms-book-quarkus-native) | Java | Quarkus 4.0.2 | JDBC | GraalVM 25 native |
+| [ms-book-micronaut-rest-jdbc](ms-book-micronaut-rest-jdbc) | Java | Micronaut 5.2.11 | Micronaut Data JDBC | Java 25, virtual threads |
+| [ms-book-micronaut-reactive](ms-book-micronaut-reactive) | Java | Micronaut 5.2.11 | R2DBC | Java 25, reactive |
+| [ms-book-micronaut-native](ms-book-micronaut-native) | Java | Micronaut 5.2.11 | Micronaut Data JDBC | GraalVM 25 native |
+| [ms-book-helidon-rest-jdbc](ms-book-helidon-rest-jdbc) | Java | Helidon 27.0.3 | Helidon DbClient JDBC | Java 27, virtual threads |
+| [ms-book-java-without-framework](ms-book-java-without-framework) | Java | JDK HttpServer | JDBC | Java 25, virtual threads |
+| [ms-book-rust-actix-diesel](ms-book-rust-actix-diesel) | Rust | Actix Web 4.25 | Diesel 2.4 | Rust 1.100 |
+| [ms-book-rust-rocket-diesel](ms-book-rust-rocket-diesel) | Rust | Rocket 0.5.4 | Diesel 2.4 | Rust 1.100 |
+| [ms-book-rust-axum-sqlx](ms-book-rust-axum-sqlx) | Rust | Axum 0.8.9 | SQLx 0.9 | Rust 1.100 |
+| [ms-book-go-mux-gorm](ms-book-go-mux-gorm) | Go | gorilla/mux 1.8.1 | GORM 1.31 | Go 1.27 |
+| [ms-book-go-fiber](ms-book-go-fiber) | Go | Fiber 3.8.0 | database/sql | Go 1.27 |
+| [ms-book-dotnet-entity-framework](ms-book-dotnet-entity-framework) | C# | ASP.NET Core 10 | Entity Framework Core 9, Pomelo | .NET 10 |
+| [ms-book-node-fastify](ms-book-node-fastify) | JavaScript | Fastify 5.12 | mysql2 | Node.js 26, 4 processes |
+| [ms-book-python-fastapi](ms-book-python-fastapi) | Python | FastAPI 0.168 | asyncmy | Python 3.14, 4 processes |
 
-| Microservice                                                                  | Language        |   Framework   | Persistence      |
-|-------------------------------------------------------------------------------|:----------------|:-------------:|------------------|
-| [ms-book-micronaut-reactive](ms-book-micronaut-reactive)                      | Java            |   Micronaut   | Reactive         |
-| [ms-book-micronaut-rest-jdbc](ms-book-micronaut-rest-jdbc)                    | Java            |   Micronaut   | JDBC             |
-| [ms-book-quarkus-reactive](ms-book-quarkus-reactive)                          | Java            |    Quarkus    | Reactive         |
-| [ms-book-quarkus-rest-hibernate](ms-book-quarkus-rest-hibernate)              | Java            |    Quarkus    | Hibernate        |
-| [ms-book-quarkus-rest-jdbc](ms-book-quarkus-rest-jdbc)                        | Java            |    Quarkus    | JDBC             |
-| [ms-book-springboot-reactive](ms-book-springboot-reactive)                    | Java            |  Spring Boot  | Reactive         |
-| [ms-book-springboot-rest-hibernate](ms-book-springboot-rest-hibernate)        | Java            |  Spring Boot  | Hibernate        |
-| [ms-book-springboot-rest-jdbc](ms-book-springboot-rest-jdbc)                  | Java            |  Spring Boot  | JDBC             |
-| [ms-book-dotnet-entity-framework](ms-book-dotnet-entity-framework)            | C#              | .Net/API Core | Entity Framework |
-| [ms-book-rust-actix-diesel](ms-book-rust-actix-diesel)                        | Rust            |     Actix     | Diesel           |
-| [ms-book-rust-rocket-diesel](ms-book-rust-rocket-diesel)                      | Rust            |    Rocket     | Diesel           |
+Every service has the same API:
 
-Each project has its own docker-compose and can run independently.
+| Endpoint | Returns |
+|---|---|
+| `GET /v1/books/{id}` | One book, or 404 |
+| `GET /v1/books?after=0&limit=50` | Up to 1,000 books with an id greater than `after` |
+| `GET /v1/books` | All 1,000,000 books |
 
-Projects were also created to assist in the creation of the database, in the execution of performance tests and in the display of consolidated results.
+## Results
 
-Below is the list of projects and a brief description:
+<!-- results:start -->
+| Service | Score | One book by id, 500 users | Slowest 1% of requests, 500 users | Page of 50 books, 100 users | Peak memory under load | Startup time | Docker image size |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| [Go Fiber](ms-book-go-fiber) | 75.8 | 35,699 req/s | 59 ms | 20,197 req/s | 37 MB | 139 ms | 16.7 MB |
+| [Rust Axum](ms-book-rust-axum-sqlx) | 63.8 | 25,140 req/s | 23 ms | 15,657 req/s | 22.6 MB | 166 ms | 90 MB |
+| [Go mux](ms-book-go-mux-gorm) | 62.2 | 27,945 req/s | 77 ms | 12,801 req/s | 41.8 MB | 151 ms | 16.9 MB |
+| [Rust Actix](ms-book-rust-actix-diesel) | 53.7 | 33,192 req/s | 32 ms | 24,208 req/s | 104 MB | 147 ms | 91.3 MB |
+| [Rust Rocket](ms-book-rust-rocket-diesel) | 43.2 | 23,609 req/s | 47 ms | 16,530 req/s | 113 MB | 163 ms | 93.1 MB |
+| [Quarkus native](ms-book-quarkus-native) | 37.8 | 27,097 req/s | 33 ms | 13,717 req/s | 217 MB | 148 ms | 161 MB |
+| [Micronaut native](ms-book-micronaut-native) | 32 | 23,192 req/s | 51 ms | 14,715 req/s | 204 MB | 174 ms | 234 MB |
+| [Node Fastify](ms-book-node-fastify) | 31.1 | 28,809 req/s | 22 ms | 21,295 req/s | 352 MB | 389 ms | 300 MB |
+| [.NET EF Core](ms-book-dotnet-entity-framework) | 29.5 | 28,457 req/s | 27 ms | 18,842 req/s | 190 MB | 851 ms | 250 MB |
+| [Plain Java](ms-book-java-without-framework) | 27.6 | 28,234 req/s | 44 ms | 20,477 req/s | 370 MB | 447 ms | 238 MB |
+| [Quarkus JDBC](ms-book-quarkus-rest-jdbc) | 25.6 | 31,966 req/s | 30 ms | 21,682 req/s | 389 MB | 1,082 ms | 263 MB |
+| [Quarkus reactive](ms-book-quarkus-reactive) | 23.8 | 26,391 req/s | 30 ms | 21,622 req/s | 446 MB | 1,201 ms | 258 MB |
+| [Python FastAPI](ms-book-python-fastapi) | 21.4 | 17,575 req/s | 56 ms | 11,624 req/s | 245 MB | 819 ms | 253 MB |
+| [Quarkus Hibernate](ms-book-quarkus-rest-hibernate) | 20.7 | 30,618 req/s | 31 ms | 18,790 req/s | 588 MB | 1,893 ms | 287 MB |
+| [Micronaut JDBC](ms-book-micronaut-rest-jdbc) | 20.6 | 27,606 req/s | 44 ms | 18,573 req/s | 620 MB | 1,253 ms | 259 MB |
+| [Spring Boot native](ms-book-springboot-native) | 19.7 | 16,150 req/s | 116 ms | 10,920 req/s | 606 MB | 216 ms | 262 MB |
+| [Micronaut reactive](ms-book-micronaut-reactive) | 19.1 | 19,714 req/s | 36 ms | 14,284 req/s | 663 MB | 1,276 ms | 256 MB |
+| [Spring WebFlux](ms-book-springboot-reactive) | 15.5 | 17,415 req/s | 39 ms | 9,604 req/s | 775 MB | 1,934 ms | 278 MB |
+| [Helidon SE](ms-book-helidon-rest-jdbc) | 14.4 | 21,429 req/s | 248 ms | 11,123 req/s | 440 MB | 864 ms | 371 MB |
+| [Spring Boot JDBC](ms-book-springboot-rest-jdbc) | 13.7 | 21,964 req/s | 81 ms | 17,487 req/s | 1,724 MB | 2,119 ms | 264 MB |
+| [Spring Boot Hibernate](ms-book-springboot-rest-hibernate) | 11.8 | 19,616 req/s | 100 ms | 14,932 req/s | 1,792 MB | 2,759 ms | 290 MB |
+<!-- results:end -->
 
-| Project                                          | Description                                                                                                                       | 
-|--------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
-| [book-database](book-database)                   | Project responsible for creating the database used by microservices                                                               | 
-| [book-deploy](book-deploy)                       | Project containing common files for prometheus and grafana configuration                                                          |
-| [book-metabase](book-metabase)                   | Project responsible for creating the container with the metabase tool to display the comparative dashboard between the frameworks |
-| [book-performance-tests](book-performance-tests) | Project responsible for running the performance tests using the Gatling tool                                                      |
+### What the numbers say
 
+These points describe the run of 26 December 2026 on an AMD Ryzen 9 9900X.
 
-## Comparing Analysis
+- **Best overall: Go Fiber.** It is the fastest for one book by id, and it is also small, light and quick to start.
+- **Lowest memory: Rust Axum**, with 23 MB at its peak. **Rust Actix** is the fastest for pages of 50 books.
+- **Java is close in speed.** For one book by id, Quarkus JDBC reaches about 90% of the speed of Go Fiber. Java loses points for memory,
+  startup time and image size.
+- **GraalVM native trades speed for a quick start.** Native services start in about 0.2 seconds instead of 1 to 2, and use less memory.
+  They are slower than the same framework on the JVM, and take 86 to 124 seconds to build instead of about 5.
+- **The database access matters as much as the framework.** Extra commands per request made some services here two times slower
+  until they were fixed, and the MySQL provider from Oracle for .NET stalled under load.
+- **Do not load a million rows at once.** Micronaut JDBC builds the full list in memory and passed the 2 GB limit once.
+  It now has a smaller Java heap, which leaves more room for the network buffers.
+- **Not explained yet:** Quarkus native is slower with 100 users than with 500. It happened in both runs.
 
-### Compiled size
+After a run, `benchmark/results/report.html` has every number, interactive charts and a sortable table.
+The raw data is in `benchmark/results/results.json`.
 
-The .Net microservice with Entity Framework is the smallest compiled at 17.2 MB. The spring boot microservice with hibernate has the largest compiled with 43.66 MB, approximately 154% larger than the smallest.
+### Overall score
 
-![Alt text](books-assets/charts/compiled_size.png?raw=true "Compiled Size")
+100 would mean best in everything. It combines speed with 500 users, speed for pages, slowest requests, memory, startup and image size with equal weight.
 
-### Container Size
+![Overall score](books-assets/charts/overall-score.svg)
 
-The .Net microservice with Entity Framework has the smallest container size at 118 MB. The quarkus microservice with hibernate has the largest container with 444 MB, approximately 276% larger than the smallest.
+### Speed against memory
 
-![Alt text](books-assets/charts/container_size.png?raw=true "Container Size")
+Each dot is one service. The best place is the top left: many requests with little memory.
+Where dots are too close, some have no name; the table above has their numbers.
 
-### Used Memory - start container
+![Speed against memory](books-assets/charts/speed-vs-memory.svg)
 
-In the graph below we have a comparison of the memory used when uploading the container of each microservice. .Net with Entity Framework has the lowest initial memory footprint at 66 MB. The spring boot microservice with hibernate had the highest memory consumption with 264.3 MB, approximately 300% higher than the lowest.
+### One book by id
 
-![Alt text](books-assets/charts/start_used_memory.png?raw=true "Used Memory - start container")
+500 users ask for a random book as fast as they can. The query is tiny, so this mostly shows the cost of the framework.
 
-### Used Memory - 100 users in 10 min
+![One book by id](books-assets/charts/throughput-by-id-500.svg)
 
-In the graph below we have a comparison of memory usage simulating the access of 100 simultaneous users for 10 minutes. Spring boot with JDBC had the lowest memory footprint at 690 MB. The quarkus microservice with hibernate had the highest memory consumption with 4.63 GB, approximately 571% higher than the lowest consumption.
+### Page of 50 books
 
-![Alt text](books-assets/charts/used_memory_100_users.png?raw=true "Frameworks x Used Memory - 100 users in 10 min")
+100 users ask for 50 books from a random position. Reading rows, creating objects and writing JSON matter more here.
 
-### Used Memory - 500 users in 10 min
+![Page of 50 books](books-assets/charts/throughput-page.svg)
 
-In the graph below we have a comparison of memory usage simulating the access of 500 simultaneous users for 10 minutes. Quarkus with Reactive had the lowest memory consumption at 400 MB but that's because it wasn't able to respond to requests. Thus, we consider that the Micronaut Reactive microservice had the lowest memory consumption with 2.19 GB. The quarkus microservice with jdbc had the highest memory consumption with 4.62 GB, approximately 110% higher than the lowest consumption.
+### Slowest 1% of requests
 
+99% of the requests were faster than this with 500 users. It is what an unlucky user notices.
 
-![Alt text](books-assets/charts/used_memory_500_users.png?raw=true "Frameworks x Used Memory - 500 users in 10 min")
+![Slowest 1% of requests](books-assets/charts/latency-p99.svg)
 
-## Performance Tests
+### Peak memory under load
 
+The highest memory during the load tests, with a limit of 2 GB. The JVM keeps memory it could give back, so its number is not the least it can run with.
 
-### Total of requests - 100 users in 10 min
+![Peak memory under load](books-assets/charts/memory.svg)
 
-In the graph below we have a comparison of the number of requests that each microservice was able to respond with 100 simultaneous users for 10 minutes. Spring-boot JDBC was able to respond to the most requests with a total of 12,566 while Micronaut Reactive was able to respond to the fewest requests with a total of 11,144. A difference of approximately 13%.
+### Startup time
 
+From container start until the first book is served.
 
-![Alt text](books-assets/charts/total_requests_100_users.png?raw=true "Total Requests - 100 users in 10 min")
+![Startup time](books-assets/charts/startup.svg)
 
+### Docker image size
 
-### Total of requests - 500 users in 10 min
+Uncompressed, including the base image and the runtime.
 
-In the graph below we have a comparison of the number of requests that each microservice was able to respond with 500 simultaneous users for 10 minutes. Spring-boot hibernate was able to respond to the most requests with a total of 57,868 while Quarkus Reactive was able to respond to the fewest requests with a total of 19,214. A difference of approximately 201%.
+![Docker image size](books-assets/charts/image-size.svg)
 
+### Requests per CPU core
 
-![Alt text](books-assets/charts/total_requests_500_users.png?raw=true "Total Requests - 500 users in 10 min")
+Requests per second divided by the CPU cores the service really used. It shows who does the most work with the same processor.
 
-### Requests per second - 100 users in 10 min
+![Requests per CPU core](books-assets/charts/cpu-efficiency.svg)
 
-In the graph below we have a comparison of the number of requests answered in one second simulating the access of 100 simultaneous users for 10 minutes. Spring-boot JDBC had the highest number of requests per second with 18.76 while micronaut reactive had the lowest with 16.61. A difference of approximately 13%.
+### Build time
 
+Time to build the Docker image after a code change, with the libraries already downloaded.
 
-![Alt text](books-assets/charts/requests_per_second_100_users.png?raw=true "Requests per second - 100 users in 10 min")
+![Build time](books-assets/charts/build-time.svg)
 
-### Requests per second - 500 users in 10 min
+### Read all 1,000,000 books
 
-In the graph below we have a comparison of the number of requests answered in one second simulating the access of 500 simultaneous users for 10 minutes. Spring-boot hibernate had the highest number of requests per second with 86.24 while quarkus reactive had the lowest with 28.13. A difference of approximately 207%.
+One client downloads the whole table as JSON, about 163 MB.
 
+![Read all 1,000,000 books](books-assets/charts/full-read.svg)
 
-![Alt text](books-assets/charts/requests_per_second_500_users.png?raw=true "Requests per second - 500 users in 10 min")
+## How it is measured
 
-### Response time - 100 users in 10 min
+- **One at a time.** Each service runs alone in Docker with 2 GB of memory and 4 CPU threads. MySQL and Gatling have their own CPU threads.
+- **Same rules.** Every service may open up to 32 database connections, and uses release builds and production settings.
+- **Same work per book.** Every service reads the row, creates a book object and turns it into JSON. None has a separate DTO.
+  The code is split into model, repository, service and controller, or the closest thing that is usual in that language.
+- **Correct first.** Each service must return the right book, the right page and a 404 before it is measured.
+- **Warm-up.** Every service gets load before the measured tests, because the JVM needs time to reach full speed.
+- **Random ids.** Each request asks for a different book, and users do not pause between requests.
 
-In the graph below we have a comparison of the response time of each microservice simulating the access of 100 simultaneous users for 10 minutes. Spring-boot JDBC had the best average with 40 milliseconds while micronaut reactive had the worst average with 681 milliseconds. A difference of 1,603%.
+Things to keep in mind:
 
+- Everything runs on one computer and each number comes from one 30-second test, so treat differences under about 10% as equal.
+- The Java framework services also collect Prometheus metrics, which costs them a little speed.
+- For the full read, some services stream rows and others build the whole list first. The report shows which.
+- Java services use Java 25 LTS. Helidon 27 requires Java 27. The native builds use Oracle GraalVM 25.
 
-![Alt text](books-assets/charts/response_time_100_users.png?raw=true "Response time - 100 users in 10 min")
+## Run it yourself
 
-### Response time - 500 users in 10 min
+You need Docker with at least 16 GB of memory and 24 CPU threads, and Python 3.11 or newer.
+With fewer CPU threads, change `SERVICE_CPUS`, `MYSQL_CPUS` and `CLIENT_CPUS` in [benchmark/run.py](benchmark/run.py).
 
-In the graph below we have a comparison of the response time of each microservice simulating the access of 500 simultaneous users for 10 minutes. Spring-boot Hibernate had the best average with 424 milliseconds while quarkus reactive had the worst average with 7,920 milliseconds. A difference of 1,768%.
+```bash
+python benchmark/run.py       # build, check and measure every service
+python benchmark/run.py --build-times    # time every build (optional)
+python benchmark/report.py    # create the HTML report, the charts and the table above
+```
 
+Useful options:
 
-![Alt text](books-assets/charts/response_time_500_users.png?raw=true "Response time - 500 users in 10 min")
+```bash
+python benchmark/run.py --only quarkus,axum    # only some services; other results are kept
+python benchmark/run.py --check                # only check that the answers are correct
+python benchmark/run.py --no-build             # use the images that already exist
+python benchmark/run.py --seconds 60           # longer load tests
+```
 
+### Run one service
 
+```bash
+cd ms-book-go-fiber
+docker compose up --build
+curl http://localhost:8080/v1/books/1
+```
 
+The first start takes about half a minute, because MySQL loads 1,000,000 books. Several Java projects also start Prometheus
+on port 9090 and Grafana on port 3000.
+
+### Run only Gatling
+
+With a service running on port 8080, Java 25 and Maven:
+
+```bash
+cd book-performance-tests
+mvn gatling:test -Dscenario=byId -Dusers=100 -DdurationSeconds=30
+```
+
+| Option | Meaning | Default |
+|---|---|---|
+| `bookUrl` | Address of the service | `http://localhost:8080` |
+| `scenario` | `byId` or `page` | `byId` |
+| `users` | Users sending requests at the same time | 100 |
+| `durationSeconds` | Length of the test | 30 |
+| `pageSize` | Books per page in the `page` scenario | 50 |
+
+Gatling writes its own HTML report to `book-performance-tests/target/gatling`.
+
+## Other folders
+
+| Folder | Content |
+|---|---|
+| [benchmark](benchmark) | Runner, report generator and results |
+| [book-performance-tests](book-performance-tests) | Gatling tests |
+| [book-database](book-database) | Database schema and the script that creates 1,000,000 books |
+| [books-assets](books-assets) | Charts, database diagram and Postman collection |

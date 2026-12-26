@@ -153,9 +153,9 @@ In docker-compose.yml file:
 
 ### 1.0.0
 
-- Quarkus 3.0.3
+- Quarkus 4.0.2
 - Quarkus Reactive Panache
 - Java 17
 - Prometheus
 - Grafana
-- MySQL 8
+- MySQL 8.4

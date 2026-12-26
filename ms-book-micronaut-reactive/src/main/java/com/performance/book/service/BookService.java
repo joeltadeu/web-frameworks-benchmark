@@ -1,5 +1,6 @@
 package com.performance.book.service;
 
+import java.util.List;
 import com.performance.book.model.Book;
 import com.performance.book.repository.BookRepository;
 import jakarta.inject.Inject;
@@ -18,6 +19,10 @@ public class BookService {
 
     public Mono<Book> findById(Long id) {
         return repository.findById(id);
+    }
+
+    public Mono<List<Book>> findPage(long after, int limit) {
+        return repository.findPage(after, Math.clamp(limit, 1, 1000)).collectList();
     }
 
     public Flux<Book> findAll() {

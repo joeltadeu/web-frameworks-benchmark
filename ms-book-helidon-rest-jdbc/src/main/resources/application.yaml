@@ -6,15 +6,17 @@ app:
 db:
   source: jdbc
   connection:
-    url: jdbc:mysql://localhost:3306/performance-books?useSSL=false
+    url: "jdbc:mysql://book-mysql-db:3306/performance-books?sslMode=DISABLED&allowPublicKeyRetrieval=true&useServerPrepStmts=true&cachePrepStmts=true&cacheServerConfiguration=true&useLocalSessionState=true&elideSetAutoCommits=true&maintainTimeStats=false"
     username: root
     password: root
     initializationFailTimeout: -1
-    connectionTimeout: 2000
+    connectionTimeout: 30000
+    maximumPoolSize: 32
   health-check:
     type: "query"
     statementName: "health-check"
   statements:
     select-all-books: "SELECT id, title, isbn, language_id, num_pages, publication_date, publisher_id FROM book"
     select-book-by-id: "SELECT id, title, isbn, language_id, num_pages, publication_date, publisher_id FROM book WHERE id = :id"
-
+    select-books-page: "SELECT id, title, isbn, language_id, num_pages, publication_date, publisher_id FROM book WHERE id > ? ORDER BY id LIMIT ?"
+    health-check: "SELECT 1"

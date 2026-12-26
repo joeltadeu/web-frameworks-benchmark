@@ -1,17 +1,18 @@
-#![allow(proc_macro_derive_resolution_fallback)]
+use chrono::NaiveDate;
+use diesel::prelude::*;
+use serde::Serialize;
 
 use crate::schema::book;
-use chrono::NaiveDate;
 
-#[derive(Queryable, AsChangeset, Serialize, Deserialize, Debug)]
-#[table_name = "book"]
+#[derive(Queryable, Selectable, Serialize)]
+#[diesel(table_name = book)]
+#[serde(rename_all = "camelCase")]
 pub struct Book {
     pub id: i32,
     pub title: String,
     pub isbn: String,
-    pub publication_date: NaiveDate,
     pub language_id: i32,
     pub num_pages: i32,
-    pub publisher_id: i32
+    pub publication_date: NaiveDate,
+    pub publisher_id: i32,
 }
-

@@ -1,51 +1,18 @@
-
 using Microsoft.EntityFrameworkCore;
-using ms_book_dotnet_entity_framework.Converters;
 using ms_book_dotnet_entity_framework.Entities;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// Query logging costs more than the query itself under load
+builder.Logging.SetMinimumLevel(LogLevel.Warning);
+
+builder.Services.AddDbContextPool<DBContext>(options => options
+    // Pomelo, because the connection pool of the MySQL provider from Oracle blocks threads and stalls under load
+    .UseMySql(builder.Configuration.GetConnectionString("DefaultConnection")!, new MySqlServerVersion("8.4.0"))
+    .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking));
 
 builder.Services.AddControllers();
-
-var serverVersion = new MySqlServerVersion(new Version(8, 0, 33));
-
-builder.Services.AddDbContext<DBContext>(
-            dbContextOptions => dbContextOptions
-                .UseMySql(builder.Configuration.GetConnectionString("DefaultConnection"), serverVersion)
-                // The following three options help with debugging, but should
-                // be changed or removed for production.
-                .LogTo(Console.WriteLine, LogLevel.Information)
-                .EnableSensitiveDataLogging()
-                .EnableDetailedErrors()
-        );
-
-builder.Services.AddControllers()
-                .AddJsonOptions(options =>
-                {
-                    options.JsonSerializerOptions.Converters.Add(new DateOnlyJsonConverter());
-                });
-
-builder.Services.AddControllers();
-
-
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
-
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
-
-app.UseHttpsRedirection();
-
-app.UseAuthorization();
-
 app.MapControllers();
-
 app.Run();

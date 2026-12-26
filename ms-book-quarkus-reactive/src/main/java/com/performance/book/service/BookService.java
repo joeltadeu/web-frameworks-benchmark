@@ -1,5 +1,6 @@
 package com.performance.book.service;
 
+import java.util.List;
 import com.performance.book.model.Book;
 import com.performance.book.repository.BookRepository;
 import io.smallrye.mutiny.Multi;
@@ -18,6 +19,10 @@ public class BookService {
 
     public Multi<Book> findAll() {
         return repository.findAll();
+    }
+
+    public Uni<List<Book>> findPage(long after, int limit) {
+        return repository.findPage(after, Math.clamp(limit, 1, 1000));
     }
 
     public Uni<Book> findById(Long id) {

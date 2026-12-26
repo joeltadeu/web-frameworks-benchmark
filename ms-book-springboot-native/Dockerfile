@@ -1,0 +1,14 @@
+FROM container-registry.oracle.com/graalvm/native-image:25 AS builder
+
+COPY --from=maven:3.10.3-eclipse-temurin-25 /usr/share/maven /usr/share/maven
+
+WORKDIR /build
+COPY . ./
+RUN --mount=type=cache,target=/root/.m2 /usr/share/maven/bin/mvn -B -q package -Pnative native:compile -DskipTests
+
+FROM gcr.io/distroless/java-base-debian13
+
+COPY --from=builder /build/target/ms-book-springboot-native /app/app
+
+EXPOSE 8080
+ENTRYPOINT ["/app/app", "-Xmx1536m"]

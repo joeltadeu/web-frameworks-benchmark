@@ -14,7 +14,13 @@ public class SimulationConfig {
 
     private static final int users = Integer.parseInt(get("users", "10"));
 
-    private static final int durationMinutes = Integer.parseInt(get("durationMinutes", "5"));
+    private static final int durationSeconds = Integer.parseInt(get("durationSeconds", "30"));
+
+    private static final String scenario = get("scenario", "byId");
+
+    private static final int totalBooks = Integer.parseInt(get("totalBooks", "1000000"));
+
+    private static final int pageSize = Integer.parseInt(get("pageSize", "50"));
 
     private static String get(String key, String defaultValue) {
         String sysValue = System.getProperty(key);
@@ -30,8 +36,20 @@ public class SimulationConfig {
         return defaultValue;
     }
 
-    public static int getDurationMinutes() {
-        return durationMinutes;
+    public static int getDurationSeconds() {
+        return durationSeconds;
+    }
+
+    public static String getScenario() {
+        return scenario;
+    }
+
+    public static int getTotalBooks() {
+        return totalBooks;
+    }
+
+    public static int getPageSize() {
+        return pageSize;
     }
 
     public static int getUsers() {

@@ -4,35 +4,41 @@ import com.performance.book.model.Book;
 import com.performance.book.service.BookService;
 import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
-import jakarta.enterprise.context.RequestScoped;
-import jakarta.inject.Inject;
-import jakarta.ws.rs.*;
+import tools.jackson.databind.ObjectMapper;
+import org.jboss.resteasy.reactive.RestMulti;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 
-@RequestScoped
 @Path("/v1/books")
 @Produces(MediaType.APPLICATION_JSON)
-@Consumes(MediaType.APPLICATION_JSON)
 public class BookController {
 
     private final BookService service;
+    private final ObjectMapper mapper;
 
-    @Inject
-    public BookController(BookService service) {
+    public BookController(BookService service, ObjectMapper mapper) {
         this.service = service;
+        this.mapper = mapper;
     }
 
     @GET
     @Path("/{id}")
-    public Uni<Response> findById(@PathParam("id") Long id) {
-        return service.findById(id)
-                .onItem().transform(book -> book != null ? Response.ok(book) : Response.status(Response.Status.NOT_FOUND))
-                .onItem().transform(Response.ResponseBuilder::build);
+    public Uni<Book> findById(@PathParam("id") Long id) {
+        return service.findById(id).onItem().ifNull().failWith(NotFoundException::new);
     }
 
+    // A page is written once as a list; as a Multi, every book would be its own network write
     @GET
-    public Multi<Book> getUsers() {
-        return service.findAll();
+    public Multi<byte[]> find(@QueryParam("after") @DefaultValue("0") long after, @QueryParam("limit") Integer limit) {
+        return limit == null
+                ? RestMulti.fromMultiData(service.findAll().map(mapper::writeValueAsBytes)).encodeAsJsonArray(true).build()
+                : RestMulti.fromMultiData(service.findPage(after, limit).map(mapper::writeValueAsBytes).toMulti())
+                        .encodeAsJsonArray(false).build();
     }
 }

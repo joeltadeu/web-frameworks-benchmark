@@ -1,32 +1,23 @@
-#[macro_use]
-extern crate diesel;
-
-use actix_web::{App, HttpServer};
-use dotenv::dotenv;
-use listenfd::ListenFd;
+use actix_web::{App, HttpServer, web};
 use std::env;
 
-mod db;
 mod books;
+mod db;
 mod error_handler;
 mod schema;
 
-#[actix_rt::main]
+#[actix_web::main]
 async fn main() -> std::io::Result<()> {
-    dotenv().ok();
-    db::init();
+    let pool = web::Data::new(db::create_pool());
+    let host = env::var("HOST").unwrap_or_else(|_| "0.0.0.0".into());
+    let port = env::var("PORT").unwrap_or_else(|_| "8080".into());
 
-    let mut listenfd = ListenFd::from_env();
-    let mut server = HttpServer::new(|| App::new().configure(books::init_routes));
-
-    server = match listenfd.take_tcp_listener(0)? {
-        Some(listener) => server.listen(listener)?,
-        None => {
-            let host = env::var("HOST").expect("Please set host in .env");
-            let port = env::var("PORT").expect("Please set port in .env");
-            server.bind(format!("{}:{}", host, port))?
-        }
-    };
-
-    server.run().await
+    HttpServer::new(move || {
+        App::new()
+            .app_data(pool.clone())
+            .configure(books::init_routes)
+    })
+    .bind(format!("{host}:{port}"))?
+    .run()
+    .await
 }

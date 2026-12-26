@@ -1,31 +1,24 @@
-use std::env;
-
-use diesel::result::Error;
 use rocket::http::Status;
-use rocket::response::status;
-use rocket_contrib::json::Json;
+use rocket::serde::json::Json;
+use rocket::{State, get};
 
-use crate::connection::DbConn;
-use crate::sample;
+use crate::connection::{DbPool, run};
 use crate::sample::model::Book;
+use crate::sample::repository;
 
-#[get("/")]
-pub fn all_books(connection: DbConn) -> Result<Json<Vec<Book>>, Status> {
-    sample::repository::show_books(&connection)
-        .map(|book| Json(book))
-        .map_err(|error| error_status(error))
+#[get("/?<after>&<limit>")]
+pub async fn find_books(after: Option<i32>, limit: Option<i64>, pool: &State<DbPool>) -> Result<Json<Vec<Book>>, Status> {
+    run(pool, move |connection| match limit {
+        Some(limit) => repository::find_page(after.unwrap_or(0), limit.clamp(1, 1000), connection),
+        None => repository::show_books(connection),
+    })
+    .await
+    .map(Json)
 }
 
 #[get("/<id>")]
-pub fn get_book(id: i32, connection: DbConn) -> Result<Json<Book>, Status> {
-    sample::repository::get_book(id, &connection)
-        .map(|book| Json(book))
-        .map_err(|error| error_status(error))
-}
-
-fn error_status(error: Error) -> Status {
-    match error {
-        Error::NotFound => Status::NotFound,
-        _ => Status::InternalServerError
-    }
+pub async fn get_book(id: i32, pool: &State<DbPool>) -> Result<Json<Book>, Status> {
+    run(pool, move |connection| repository::get_book(id, connection))
+        .await
+        .map(Json)
 }

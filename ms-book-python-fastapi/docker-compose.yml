@@ -1,0 +1,31 @@
+services:
+
+  book-mysql-db:
+    restart: always
+    container_name: book-mysql-db
+    image: 'mysql:8.4'
+    environment:
+      MYSQL_ROOT_USERNAME: root
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_ROOT_HOST: '%'
+    volumes:
+      - ../book-database/src/main/resources/scripts/book_schema.sql:/docker-entrypoint-initdb.d/0_init.sql
+      - ../book-database/src/main/resources/scripts/book_million.sql:/docker-entrypoint-initdb.d/1_million.sql
+    ports:
+      - "3307:3306"
+    healthcheck:
+      test: mysqladmin ping -h 127.0.0.1 -u $$MYSQL_ROOT_USERNAME --password=$$MYSQL_ROOT_PASSWORD
+      interval: 5s
+      timeout: 2s
+      retries: 36
+
+  ms-book-python-fastapi:
+    build:
+      context: ../ms-book-python-fastapi
+      dockerfile: Dockerfile
+    restart: on-failure
+    depends_on:
+      book-mysql-db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"

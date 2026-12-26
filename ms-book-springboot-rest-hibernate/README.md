@@ -158,4 +158,4 @@ In docker-compose.yml file:
 - Java 17
 - Prometheus
 - Grafana
-- MySQL 8
+- MySQL 8.4

@@ -1,42 +1,38 @@
 use std::env;
-use std::ops::Deref;
 
 use diesel::MysqlConnection;
-use r2d2;
-use r2d2_diesel::ConnectionManager;
-use rocket::{Outcome, Request, State};
+use diesel::r2d2::{ConnectionManager, Pool};
+use diesel::result::QueryResult;
 use rocket::http::Status;
-use rocket::request::{self, FromRequest};
+use rocket::tokio::task::spawn_blocking;
 
-type Pool = r2d2::Pool<ConnectionManager<MysqlConnection>>;
+pub type DbPool = Pool<ConnectionManager<MysqlConnection>>;
 
-pub fn init_pool() -> Pool {
-    let manager = ConnectionManager::<MysqlConnection>::new(database_url());
-    Pool::new(manager).expect("db pool")
+const POOL_SIZE: u32 = 32;
+
+pub fn init_pool() -> DbPool {
+    let url = env::var("DATABASE_URL")
+        .unwrap_or_else(|_| "mysql://root:root@book-mysql-db:3306/performance-books".into());
+    Pool::builder()
+        .max_size(POOL_SIZE)
+        .test_on_check_out(false) // a ping per request doubles the round trips to MySQL
+        .build(ConnectionManager::new(url))
+        .expect("db pool")
 }
 
-fn database_url() -> String {
-    env::var("DATABASE_URL").expect("DATABASE_URL must be set")
-}
-
-pub struct DbConn(pub r2d2::PooledConnection<ConnectionManager<MysqlConnection>>);
-
-impl<'a, 'r> FromRequest<'a, 'r> for DbConn {
-    type Error = ();
-
-    fn from_request(request: &'a Request<'r>) -> request::Outcome<DbConn, Self::Error> {
-        let pool = request.guard::<State<Pool>>()?;
-        match pool.get() {
-            Ok(conn) => Outcome::Success(DbConn(conn)),
-            Err(_) => Outcome::Failure((Status::ServiceUnavailable, ())),
-        }
-    }
-}
-
-impl Deref for DbConn {
-    type Target = MysqlConnection;
-
-    fn deref(&self) -> &Self::Target {
-        &self.0
-    }
+/// Diesel is synchronous, so every query runs on the blocking pool.
+pub async fn run<T: Send + 'static>(
+    pool: &DbPool,
+    query: impl FnOnce(&mut MysqlConnection) -> QueryResult<T> + Send + 'static,
+) -> Result<T, Status> {
+    let pool = pool.clone();
+    spawn_blocking(move || {
+        let mut connection = pool.get().map_err(|_| Status::ServiceUnavailable)?;
+        query(&mut connection).map_err(|error| match error {
+            diesel::result::Error::NotFound => Status::NotFound,
+            _ => Status::InternalServerError,
+        })
+    })
+    .await
+    .map_err(|_| Status::InternalServerError)?
 }

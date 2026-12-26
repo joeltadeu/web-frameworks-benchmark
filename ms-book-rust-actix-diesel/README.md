@@ -129,4 +129,4 @@ In docker-compose.yml file:
 - Rust
 - Diesel 1.4
 - Actix 3.0
-- MySQL 8
+- MySQL 8.4

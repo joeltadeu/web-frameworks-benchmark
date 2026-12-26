@@ -1,27 +1,17 @@
-use crate::error_handler::CustomError;
-use diesel::r2d2::ConnectionManager;
-use lazy_static::lazy_static;
-use r2d2;
-use std::env;
 use diesel::MysqlConnection;
+use diesel::r2d2::{ConnectionManager, Pool};
+use std::env;
 
-type Pool = r2d2::Pool<ConnectionManager<MysqlConnection>>;
-pub type DbConnection = r2d2::PooledConnection<ConnectionManager<MysqlConnection>>;
+pub type DbPool = Pool<ConnectionManager<MysqlConnection>>;
 
-lazy_static! {
-    static ref POOL: Pool = {
-        let db_url = env::var("DATABASE_URL").expect("Database url not set");
-        let manager = ConnectionManager::<MysqlConnection>::new(db_url);
-        Pool::new(manager).expect("Failed to create db pool")
-    };
-}
+const POOL_SIZE: u32 = 32;
 
-pub fn init() {
-    lazy_static::initialize(&POOL);
-    let _conn = connection().expect("Failed to get db connection");
-}
-
-pub fn connection() -> Result<DbConnection, CustomError> {
-    POOL.get()
-        .map_err(|e| CustomError::new(500, format!("Failed getting db connection: {}", e)))
+pub fn create_pool() -> DbPool {
+    let url = env::var("DATABASE_URL")
+        .unwrap_or_else(|_| "mysql://root:root@book-mysql-db:3306/performance-books".into());
+    Pool::builder()
+        .max_size(POOL_SIZE)
+        .test_on_check_out(false) // a ping per request doubles the round trips to MySQL
+        .build(ConnectionManager::new(url))
+        .expect("Failed to create db pool")
 }

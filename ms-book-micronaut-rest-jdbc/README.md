@@ -153,9 +153,9 @@ In docker-compose.yml file:
 
 ### 1.0.0
 
-- Micronaut 3.9.2
+- Micronaut 5.2.11
 - Micronaut Data Jdbc
 - Java 17
 - Prometheus
 - Grafana
-- MySQL 8
+- MySQL 8.4

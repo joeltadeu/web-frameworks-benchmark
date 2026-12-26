@@ -1,9 +1,9 @@
 package com.performance.book.service;
 
+import com.performance.book.model.Book;
 import com.performance.book.repository.BookRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import com.performance.book.model.Book;
 
 import java.util.List;
 import java.util.Optional;
@@ -19,6 +19,10 @@ public class BookService {
 
     public List<Book> findAll() {
         return repository.findAll();
+    }
+
+    public List<Book> findPage(long after, int limit) {
+        return repository.findPage(after, Math.clamp(limit, 1, 1000));
     }
 
     public Optional<Book> findById(Long id) {

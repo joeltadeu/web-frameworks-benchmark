@@ -1,31 +1,16 @@
+FROM maven:3.10.3-eclipse-temurin-27 AS builder
 
-# 1st stage, build the app
-FROM maven:3.9.12-eclipse-temurin-25-alpine AS builder
+WORKDIR /build
+COPY pom.xml ./
+COPY src ./src/
+RUN --mount=type=cache,target=/root/.m2 mvn -B -q package -DskipTests
 
-WORKDIR /helidon
+# distroless has no Java 27 image yet
+FROM eclipse-temurin:27-jre
 
-# Create a first layer to cache the "Maven World" in the local repository.
-# Incremental docker builds will always resume after that, unless you update
-# the pom
-ADD pom.xml .
-RUN mvn package -Dmaven.test.skip -Declipselink.weave.skip
+COPY --from=builder /build/target/ms-book-helidon-rest-jdbc.jar /app/app.jar
+COPY --from=builder /build/target/libs /app/libs
 
-# Do the Maven build!
-# Incremental docker builds will resume here when you change sources
-ADD src src
-RUN mvn package -DskipTests
-
-RUN echo "done!"
-
-# 2nd stage, build the runtime image
-FROM gcr.io/distroless/java25-debian13 AS runtime
-
-WORKDIR /helidon
-
-# Copy the binary built in the 1st stage
-COPY --from=builder /helidon/target/ms-book*.jar ./app.jar
-COPY --from=builder /helidon/target/libs ./libs
-
-CMD ["java", "-jar", "ap.jar"]
-
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+UseParallelGC -XX:+UseCompactObjectHeaders"
 EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

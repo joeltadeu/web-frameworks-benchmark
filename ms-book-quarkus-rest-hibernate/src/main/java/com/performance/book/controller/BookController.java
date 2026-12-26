@@ -2,34 +2,37 @@ package com.performance.book.controller;
 
 import com.performance.book.model.Book;
 import com.performance.book.service.BookService;
-import jakarta.enterprise.context.RequestScoped;
-import jakarta.inject.Inject;
-import jakarta.ws.rs.*;
+import io.smallrye.common.annotation.RunOnVirtualThread;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 
 import java.util.List;
 
-@RequestScoped
 @Path("/v1/books")
 @Produces(MediaType.APPLICATION_JSON)
-@Consumes(MediaType.APPLICATION_JSON)
+@RunOnVirtualThread
 public class BookController {
 
     private final BookService service;
 
-    @Inject
     public BookController(BookService service) {
         this.service = service;
     }
 
     @GET
-    @Path("/{id}")
-    public Book findById(@PathParam("id") Long id) {
-        return service.findById(id);
+    public List<Book> find(@QueryParam("after") @DefaultValue("0") long after, @QueryParam("limit") Integer limit) {
+        return limit == null ? service.findAll() : service.findPage(after, limit);
     }
 
     @GET
-    public List<Book> getUsers() {
-        return service.findAll();
+    @Path("/{id}")
+    public Book findById(@PathParam("id") Long id) {
+        return service.findById(id).orElseThrow(NotFoundException::new);
     }
 }

@@ -6,6 +6,7 @@ import com.performance.book.repository.BookRepository;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 public class BookService {
     private final BookRepository repository;
@@ -19,8 +20,12 @@ public class BookService {
         return repository.save(book);
     }
 
-    public List<Book> getAllBooks() throws SQLException {
-        return repository.findAll();
+    public void forEachBook(Consumer<Book> consumer) throws SQLException {
+        repository.forEach(consumer);
+    }
+
+    public List<Book> getBooks(long after, int limit) throws SQLException {
+        return repository.findPage(after, limit);
     }
 
     public Optional<Book> getBookById(Long id) throws SQLException {

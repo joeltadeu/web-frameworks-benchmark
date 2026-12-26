@@ -1,23 +1,15 @@
-FROM maven:3.9.12-eclipse-temurin-25-alpine AS builder
+FROM maven:3.10.3-eclipse-temurin-25 AS builder
 
-WORKDIR /tmp
-
-# Copy dependency descriptor first to leverage Docker layer caching
+WORKDIR /build
 COPY pom.xml ./
-
-# Copy source code
 COPY src ./src/
+RUN --mount=type=cache,target=/root/.m2 mvn -B -q package -DskipTests
 
-# Build with optimizations
-RUN mvn clean package -DskipTests -B
+FROM gcr.io/distroless/java25-debian13
 
-FROM gcr.io/distroless/java25-debian13 AS runtime
+COPY --from=builder /build/target/ms-book*.jar /app/app.jar
 
-COPY --from=builder /tmp/target/ms-book*.jar /app/app.jar
-
-ARG PROFILE
-
-# Ports exposing
+# 60% instead of 75%: the full list is also copied into off-heap network buffers, and 75% exceeded the 2 GB limit
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=60 -XX:+UseParallelGC -XX:+UseCompactObjectHeaders"
 EXPOSE 8080
-
-ENTRYPOINT ["java","-jar","/app/app.jar"]
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

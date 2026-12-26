@@ -9,20 +9,21 @@ import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.util.concurrent.Executors;
 
 public class BookJavaWithoutFrameworkApplication {
     private static final int PORT = 8080;
 
     public static void main(String[] args) {
         try {
-            HttpServer server = HttpServer.create(new InetSocketAddress(PORT), 0);
+            HttpServer server = HttpServer.create(new InetSocketAddress(PORT), 1024);
             var repository = new BookRepository();
             var service = new BookService(repository);
 
             server.createContext("/v1/books", new BookController(service));
             server.createContext("/metrics", new MetricsController());
 
-            server.setExecutor(null);
+            server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
             server.start();
 
             System.out.println("Book Microservice started on port " + PORT);

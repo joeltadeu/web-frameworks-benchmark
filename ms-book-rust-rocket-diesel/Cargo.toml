@@ -1,25 +1,16 @@
 [package]
 name = "ms-book-rust-rocket-diesel"
 version = "0.1.0"
-edition = "2021"
-
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+edition = "2024"
 
 [dependencies]
-rocket = "0.4.5"
-rocket_codegen = "0.4.5"
-diesel = { version = "1.4.4", features = ["mysql"] }
-dotenv = "0.15.0"
-r2d2-diesel = "1.0.0"
-r2d2 = "0.8.9"
-serde = "1.0.116"
-chrono = "0.4.22"
-serde_derive = "1.0.116"
-serde_json = "1.0.58"
-env_logger = "0.5.12"
-log = "0.4.6"
+rocket = { version = "0.5.4", features = ["json"] }
+diesel = { version = "2.4", features = ["mysql", "r2d2", "chrono"] }
+serde = { version = "1.0", features = ["derive"] }
+chrono = { version = "0.4", features = ["serde"] }
 
-[dependencies.rocket_contrib]
-version = "*"
-default-features = false
-features = ["json"]
+[profile.release]
+lto = "fat"
+codegen-units = 1
+# no panic = "abort": rocket isolates a panicking request
+

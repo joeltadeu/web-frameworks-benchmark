@@ -24,7 +24,7 @@ public class BookMapper implements DbMapper<Book> {
         DbColumn numPages = row.column("num_pages");
         DbColumn publicationDate = row.column("publication_date");
         DbColumn publisherId = row.column("publisher_id");
-        return new Book(id.get(Long.class), title.get(String.class), isbn.get(String.class), languageId.get(Long.class), numPages.get(Integer.class), publicationDate.get(LocalDate.class), publisherId.get(Long.class));
+        return new Book(id.get(Integer.class).longValue(), title.get(String.class), isbn.get(String.class), languageId.get(Integer.class).longValue(), numPages.get(Integer.class), publicationDate.get(LocalDate.class), publisherId.get(Integer.class).longValue());
     }
 
     @Override

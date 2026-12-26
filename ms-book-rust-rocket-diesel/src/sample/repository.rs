@@ -1,17 +1,21 @@
-#![allow(proc_macro_derive_resolution_fallback)]
-
-use diesel;
 use diesel::prelude::*;
 
 use crate::sample::model::Book;
-
 use crate::schema::book;
-use crate::schema::book::dsl::*;
 
-pub fn show_books(connection: &MysqlConnection) -> QueryResult<Vec<Book>>  {
-    book.load::<Book>(&*connection)
+pub fn show_books(connection: &mut MysqlConnection) -> QueryResult<Vec<Book>> {
+    book::table.select(Book::as_select()).load(connection)
 }
 
-pub fn get_book(book_id: i32, connection: &MysqlConnection) -> QueryResult<Book> {
-    book::table.find(book_id).get_result::<Book>(connection)
+pub fn find_page(after: i32, limit: i64, connection: &mut MysqlConnection) -> QueryResult<Vec<Book>> {
+    book::table
+        .filter(book::id.gt(after))
+        .order(book::id)
+        .limit(limit)
+        .select(Book::as_select())
+        .load(connection)
+}
+
+pub fn get_book(id: i32, connection: &mut MysqlConnection) -> QueryResult<Book> {
+    book::table.find(id).select(Book::as_select()).first(connection)
 }

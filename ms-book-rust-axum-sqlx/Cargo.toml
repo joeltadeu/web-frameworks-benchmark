@@ -1,0 +1,19 @@
+[package]
+name = "ms-book-rust-axum-sqlx"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+axum = "0.8.9"
+chrono = { version = "0.4", features = ["serde"] }
+futures-util = "0.3"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "mysql", "mysql-rsa", "chrono", "macros"] }
+tokio = { version = "1.55", features = ["macros", "rt-multi-thread", "net", "sync"] }
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+# no panic = "abort": tokio isolates a panicking request
+

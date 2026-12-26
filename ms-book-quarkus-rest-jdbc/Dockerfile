@@ -1,24 +1,14 @@
-FROM maven:3.9.12-eclipse-temurin-25-alpine AS builder
+FROM maven:3.10.3-eclipse-temurin-25 AS builder
 
-COPY pom.xml /tmp/
-COPY src /tmp/src/
-WORKDIR /tmp/
+WORKDIR /build
+COPY pom.xml ./
+COPY src ./src/
+RUN --mount=type=cache,target=/root/.m2 mvn -B -q package -DskipTests
 
-RUN mvn -DskipTests package
+FROM gcr.io/distroless/java25-debian13
 
-FROM gcr.io/distroless/java25-debian13 AS runtime
+COPY --from=builder /build/target/quarkus-app /app
 
-ENV LANGUAGE='en_US:en'
-
-WORKDIR /deployments/
-
-# Copy from the builder stage, not from local target/
-COPY --from=builder /tmp/target/quarkus-app/lib/ /deployments/lib/
-COPY --from=builder /tmp/target/quarkus-app/*.jar /deployments/
-COPY --from=builder /tmp/target/quarkus-app/app/ /deployments/app/
-COPY --from=builder /tmp/target/quarkus-app/quarkus/ /deployments/quarkus/
-
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+UseParallelGC -XX:+UseCompactObjectHeaders"
 EXPOSE 8080
-
-# Add the entrypoint to run the application
-ENTRYPOINT ["java", "-jar", "/deployments/quarkus-run.jar"]
+ENTRYPOINT ["java", "-jar", "/app/quarkus-run.jar"]

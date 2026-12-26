@@ -10,13 +10,14 @@ public class DatabaseConfig {
 
     static {
         HikariConfig config = new HikariConfig();
-        config.setJdbcUrl("jdbc:mysql://localhost:3306/performance-books");
+        config.setJdbcUrl("jdbc:mysql://book-mysql-db:3306/performance-books?sslMode=DISABLED&allowPublicKeyRetrieval=true"
+                + "&useServerPrepStmts=true&cachePrepStmts=true&cacheServerConfiguration=true"
+                + "&useLocalSessionState=true&elideSetAutoCommits=true&maintainTimeStats=false");
         config.setUsername("root");
         config.setPassword("root");
         config.setDriverClassName("com.mysql.cj.jdbc.Driver");
 
-        config.setMaximumPoolSize(10);
-        config.setMinimumIdle(2);
+        config.setMaximumPoolSize(32);
         config.setConnectionTimeout(30000);
         config.setIdleTimeout(600000);
         config.setMaxLifetime(1800000);

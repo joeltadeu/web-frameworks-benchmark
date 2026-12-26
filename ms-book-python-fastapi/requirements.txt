@@ -1,0 +1,5 @@
+fastapi==0.168.5
+granian==2.8.10
+uvloop==0.24.0
+asyncmy==0.3.0
+cryptography

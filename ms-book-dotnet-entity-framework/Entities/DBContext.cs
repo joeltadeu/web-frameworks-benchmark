@@ -4,24 +4,12 @@ namespace ms_book_dotnet_entity_framework.Entities;
 
 public partial class DBContext : DbContext
     {
-        public DBContext()
-        {
-        }
-
         public DBContext(DbContextOptions<DBContext> options)
             : base(options)
         {
         }
 
         public virtual DbSet<Book> Books { get; set; }
-
-        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-        {
-            if (!optionsBuilder.IsConfigured)
-            {
-                optionsBuilder.UseMySQL("server=book-mysql-db;port=3306;user=root;password=root;database=performance-books;Connect Timeout=5000;SslMode=none");
-            }
-        }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -56,7 +44,7 @@ public partial class DBContext : DbContext
 
                 entity.Property(e => e.PublicationDate)
                     .IsRequired()
-                    .HasColumnName("publication_date");    
+                    .HasColumnName("publication_date");
             });
 
             OnModelCreatingPartial(modelBuilder);

@@ -2,7 +2,6 @@ package main
 
 import (
 	"github.com/gorilla/mux"
-	_ "github.com/jinzhu/gorm/dialects/mysql"
 	"log"
 	"ms-book-go-mux-gorm/controller"
 	"ms-book-go-mux-gorm/database"
@@ -19,7 +18,7 @@ func main() {
 }
 
 func initaliseHandlers(router *mux.Router) {
-	router.HandleFunc("/v1/books", controller.GetAllBook).Methods("GET")
+	router.HandleFunc("/v1/books", controller.GetBooks).Methods("GET")
 	router.HandleFunc("/v1/books/{id}", controller.GetBookByID).Methods("GET")
 }
 

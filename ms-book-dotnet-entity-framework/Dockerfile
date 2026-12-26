@@ -1,15 +1,14 @@
-FROM mcr.microsoft.com/dotnet/sdk:6.0-alpine as build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /app
 COPY *.csproj ./
 RUN dotnet restore
 COPY . ./
-RUN dotnet publish -o /app/published-app
+RUN dotnet publish -c Release -o /published-app
 
-FROM mcr.microsoft.com/dotnet/aspnet:6.0-alpine as runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+# appsettings.json is read from the working directory
 WORKDIR /app
+COPY --from=build /published-app .
 
-EXPOSE 8080/tcp
-ENV ASPNETCORE_URLS http://*:8080
-
-COPY --from=build /app/published-app /app
-ENTRYPOINT ["dotnet", "/app/ms-book-dotnet-entity-framework.dll"]
+EXPOSE 8080
+ENTRYPOINT ["dotnet", "ms-book-dotnet-entity-framework.dll"]

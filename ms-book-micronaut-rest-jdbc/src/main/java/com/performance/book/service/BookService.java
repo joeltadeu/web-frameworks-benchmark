@@ -6,8 +6,6 @@ import jakarta.inject.Singleton;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
-import java.util.stream.StreamSupport;
 
 @Singleton
 public class BookService {
@@ -21,9 +19,11 @@ public class BookService {
         return repository.findById(id);
     }
 
+    public List<Book> findPage(long after, int limit) {
+        return repository.findPage(after, Math.clamp(limit, 1, 1000));
+    }
+
     public List<Book> findAll() {
-       var iterable = repository.findAll();
-        return StreamSupport.stream(iterable.spliterator(), false)
-                .collect(Collectors.toList());
+        return repository.findAll();
     }
 }

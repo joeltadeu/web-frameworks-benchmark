@@ -9,9 +9,11 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 public class BookRepository {
     public Book save(Book book) throws SQLException {
@@ -46,17 +48,36 @@ public class BookRepository {
         return book;
     }
 
-    public List<Book> findAll() throws SQLException {
-        List<Book> books = new ArrayList<>();
-        String sql = "SELECT id, title, isbn, language_id, num_pages, publication_date, publisher_id " +
-                "FROM book ORDER BY id ASC";
+    public void forEach(Consumer<Book> consumer) throws SQLException {
+        String sql = "SELECT id, title, isbn, language_id, num_pages, publication_date, publisher_id FROM book";
 
         try (Connection conn = DatabaseConfig.getDataSource().getConnection();
-             Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
 
-            while (rs.next()) {
-                books.add(mapResultSetToBook(rs));
+            // Connector/J streams rows instead of buffering the whole table
+            stmt.setFetchSize(Integer.MIN_VALUE);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    consumer.accept(mapResultSetToBook(rs));
+                }
+            }
+        }
+    }
+
+    public List<Book> findPage(long after, int limit) throws SQLException {
+        List<Book> books = new ArrayList<>(limit);
+        String sql = "SELECT id, title, isbn, language_id, num_pages, publication_date, publisher_id " +
+                "FROM book WHERE id > ? ORDER BY id LIMIT ?";
+
+        try (Connection conn = DatabaseConfig.getDataSource().getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setLong(1, after);
+            stmt.setInt(2, limit);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    books.add(mapResultSetToBook(rs));
+                }
             }
         }
 
@@ -122,7 +143,7 @@ public class BookRepository {
         book.setIsbn(rs.getString("isbn"));
         book.setLanguageId(rs.getLong("language_id"));
         book.setNumPages(rs.getInt("num_pages"));
-        book.setPublicationDate(rs.getDate("publication_date").toLocalDate());
+        book.setPublicationDate(rs.getObject("publication_date", LocalDate.class));
         book.setPublisherId(rs.getLong("publisher_id"));
 
         return book;

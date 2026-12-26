@@ -157,4 +157,4 @@ In docker-compose.yml file:
 - Microsoft Entity Framework
 - Prometheus
 - Grafana
-- MySQL 8
+- MySQL 8.4

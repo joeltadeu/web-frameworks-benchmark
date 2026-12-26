@@ -8,10 +8,10 @@ type Book struct {
 	ID              int        `json:"id"`
 	Title           string     `json:"title"`
 	Isbn            string     `json:"isbn"`
-	PublicationDate types.Date `json:"publication_date"`
-	LanguageId      int        `json:"language_id"`
-	NumPages        int        `json:"num_pages"`
-	PublisherId     int        `json:"publisher_id"`
+	PublicationDate types.Date `json:"publicationDate"`
+	LanguageId      int        `json:"languageId"`
+	NumPages        int        `json:"numPages"`
+	PublisherId     int        `json:"publisherId"`
 }
 
 type Tabler interface {

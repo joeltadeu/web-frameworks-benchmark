@@ -10,11 +10,10 @@ import io.helidon.webserver.http.HttpService;
 import io.helidon.webserver.http.ServerRequest;
 import io.helidon.webserver.http.ServerResponse;
 import jakarta.json.Json;
-import jakarta.json.JsonArray;
-import jakarta.json.JsonArrayBuilder;
-import jakarta.json.JsonBuilderFactory;
-import jakarta.json.JsonObject;
+import jakarta.json.stream.JsonGenerator;
+import jakarta.json.stream.JsonGeneratorFactory;
 
+import java.io.ByteArrayOutputStream;
 import java.lang.System.Logger;
 import java.util.Map;
 
@@ -24,7 +23,7 @@ import java.util.Map;
 public class BookService implements HttpService {
 
     private static final Logger LOGGER = System.getLogger(BookService.class.getName());
-    private static final JsonBuilderFactory JSON_FACTORY = Json.createBuilderFactory(Map.of());
+    private static final JsonGeneratorFactory JSON_FACTORY = Json.createGeneratorFactory(Map.of());
 
     private final DbClient dbClient;
 
@@ -66,19 +65,39 @@ public class BookService implements HttpService {
 
 
     /**
-     * Return JsonArray with all stored Books.
-     * Book object contains list of all type names.
-     * This method is abstract because implementation is DB dependent.
+     * One page with ?after=&limit=, otherwise every book. Rows are written as they are read,
+     * so the table is never held in memory.
      *
      * @param request  the server request
      * @param response the server response
      */
     private void listBooks(ServerRequest request, ServerResponse response) {
-        JsonArray jsonArray = dbClient.execute().namedQuery("select-all-books")
-                .map(row -> row.as(JsonObject.class))
-                .collect(JSON_FACTORY::createArrayBuilder, JsonArrayBuilder::add, JsonArrayBuilder::addAll)
-                .build();
-        response.send(jsonArray);
+        var limit = request.query().first("limit").asOptional().map(Integer::parseInt);
+        var books = limit.isPresent()
+                ? dbClient.execute().createNamedQuery("select-books-page")
+                        .addParam(Long.parseLong(request.query().first("after").orElse("0")))
+                        .addParam(Math.clamp(limit.get(), 1, 1000))
+                        .execute()
+                : dbClient.execute().namedQuery("select-all-books");
+
+        response.headers().contentType(MediaTypes.APPLICATION_JSON);
+        try (books; JsonGenerator json = JSON_FACTORY.createGenerator(response.outputStream())) {
+            json.writeStartArray();
+            books.map(row -> row.as(Book.class)).forEach(book -> writeBook(json, book));
+            json.writeEnd();
+        }
+    }
+
+    private static void writeBook(JsonGenerator json, Book book) {
+        json.writeStartObject()
+                .write("id", book.id())
+                .write("title", book.title())
+                .write("isbn", book.isbn())
+                .write("languageId", book.languageId())
+                .write("numPages", book.numPages())
+                .write("publicationDate", book.publicationDate().toString())
+                .write("publisherId", book.publisherId())
+                .writeEnd();
     }
 
     /**
@@ -92,10 +111,17 @@ public class BookService implements HttpService {
                 .pathParameters()
                 .get("id"));
 
-        response.send(dbClient.execute().createNamedGet("select-book-by-id")
+        Book book = dbClient.execute().createNamedGet("select-book-by-id")
                 .addParam("id", bookId)
                 .execute()
                 .orElseThrow(() -> new NotFoundException("Book " + bookId + " not found"))
-                .as(JsonObject.class));
+                .as(Book.class);
+
+        var body = new ByteArrayOutputStream(256);
+        try (JsonGenerator json = JSON_FACTORY.createGenerator(body)) {
+            writeBook(json, book);
+        }
+        response.headers().contentType(MediaTypes.APPLICATION_JSON);
+        response.send(body.toByteArray());
     }
 }
